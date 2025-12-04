@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 
 export default function BVNResultsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [screenshotLoading, setScreenshotLoading] = useState(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -22,6 +24,18 @@ export default function BVNResultsPage() {
       setLoading(false);
     }
   }, [searchParams]);
+
+  // Auto-capture screenshot on successful data load
+  useEffect(() => {
+    if (data && data.data && resultsRef.current) {
+      // Wait for DOM to fully render
+      const timer = setTimeout(() => {
+        captureScreenshot();
+      }, 1500);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [data]);
 
   if (loading) {
     return (
@@ -62,9 +76,127 @@ export default function BVNResultsPage() {
     timeZone: "Africa/Lagos",
   });
 
+  const captureScreenshot = async (isAuto: boolean = false) => {
+    if (!resultsRef.current) return;
+    
+    if (!isAuto) {
+      setScreenshotLoading(true);
+    }
+    
+    try {
+      // Use html2canvas with better error handling
+      const html2canvas = (await import('html2canvas')).default;
+      
+      // Create a completely new element with inline styles instead of classes
+      const element = document.createElement('div');
+      element.style.cssText = `
+        background-color: #ffffff;
+        padding: 40px;
+        width: 1200px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      `;
+      
+      // Clone the results content
+      const content = resultsRef.current.cloneNode(true) as HTMLElement;
+      
+      // Strip all classes and problematic styles
+      const stripClasses = (el: Element) => {
+        el.removeAttribute('class');
+        const style = el.getAttribute('style') || '';
+        const cleanStyle = style
+          .replace(/lab\([^)]*\)/g, 'rgb(255, 255, 255)')
+          .replace(/color-mix\([^)]*\)/g, 'rgb(255, 255, 255)')
+          .replace(/oklch\([^)]*\)/g, 'rgb(255, 255, 255)')
+          .replace(/from-\w+|to-\w+/g, '');
+        
+        if (cleanStyle.trim()) {
+          el.setAttribute('style', cleanStyle);
+        } else {
+          el.removeAttribute('style');
+        }
+        
+        Array.from(el.children).forEach(child => stripClasses(child));
+      };
+      
+      stripClasses(content);
+      element.appendChild(content);
+      
+      // Add basic styling to the element
+      element.querySelectorAll('*').forEach((el: any) => {
+        const computed = window.getComputedStyle(el);
+        
+        // Apply computed styles as inline styles for common properties
+        const inlineStyle = el.getAttribute('style') || '';
+        let newStyle = inlineStyle;
+        
+        // Add text color if not already set
+        if (!inlineStyle.includes('color:')) {
+          const color = computed.color;
+          if (color && color !== 'rgba(0, 0, 0, 0)') {
+            newStyle += `; color: ${color}`;
+          }
+        }
+        
+        // Add background color if not already set
+        if (!inlineStyle.includes('background-color:')) {
+          const bg = computed.backgroundColor;
+          if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+            // Convert lab to simple color
+            newStyle += `; background-color: ${bg.includes('lab') ? 'rgb(245, 245, 245)' : bg}`;
+          }
+        }
+        
+        if (newStyle.trim()) {
+          el.setAttribute('style', newStyle.replace(/^;/, '').trim());
+        }
+      });
+      
+      // Create temp container
+      const temp = document.createElement('div');
+      temp.style.position = 'fixed';
+      temp.style.top = '-9999px';
+      temp.style.left = '-9999px';
+      temp.appendChild(element);
+      document.body.appendChild(temp);
+      
+      const canvas = await html2canvas(element, {
+        useCORS: true,
+        allowTaint: true,
+        scale: 1.5,
+        backgroundColor: '#ffffff',
+        logging: false,
+        removeContainer: true,
+      });
+      
+      document.body.removeChild(temp);
+      
+      const link = document.createElement('a');
+      link.href = canvas.toDataURL('image/png');
+      link.download = `BVN-Validation-${bvnData.bvn}-${Date.now()}.png`;
+      link.click();
+      
+      if (!isAuto) {
+        alert('Screenshot saved successfully!');
+      }
+    } catch (err) {
+      console.error('Screenshot error:', err);
+      if (!isAuto) {
+        alert('Failed to capture screenshot. Please try using the Print button to save as PDF instead.');
+      }
+    } finally {
+      if (!isAuto) {
+        setScreenshotLoading(false);
+      }
+    }
+  };
+
+  const handleScreenshot = () => {
+    captureScreenshot(false);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 to-blue-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-4xl mx-auto" ref={resultsRef}>
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-center font-bold text-5xl p-6 text-gray-900">
@@ -190,7 +322,7 @@ export default function BVNResultsPage() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-4 justify-center">
+        <div className="flex gap-4 justify-center flex-wrap">
           <button
             onClick={() => router.back()}
             className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg"
@@ -202,6 +334,13 @@ export default function BVNResultsPage() {
             className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg"
           >
             Print Results
+          </button>
+          <button
+            onClick={handleScreenshot}
+            disabled={screenshotLoading}
+            className="px-6 py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 text-white font-semibold rounded-lg"
+          >
+            {screenshotLoading ? "Capturing..." : "Screenshot"}
           </button>
         </div>
       </div>
