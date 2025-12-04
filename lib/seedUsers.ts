@@ -1,14 +1,16 @@
-// Hardcoded seed users with plain text passwords
+// Hardcoded seed users with plain text passwords and staff IDs
 const seedUsers = [
   {
     id: 1,
-    email: 'user@example.com',
+    email: 'jakoko.bingo@techbank.com',
     password: 'password',
+    staffId: 'SBT0622',
   },
   {
     id: 2,
-    email: 'admin@example.com',
+    email: 'admin@techbank.com',
     password: 'password',
+    staffId: 'SBT0266',
   },
 ];
 

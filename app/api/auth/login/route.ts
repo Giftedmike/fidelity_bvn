@@ -35,8 +35,18 @@ export async function POST(req: Request) {
     }
 
     // Authentication successful — return minimal user info (do not return password)
-    const safeUser = { id: user.id, email: user.email };
-    return NextResponse.json({ ok: true, user: safeUser });
+    const safeUser = { id: user.id, email: user.email, staffId: user.staffId };
+    
+    // Set auth cookie
+    const response = NextResponse.json({ ok: true, user: safeUser });
+    response.cookies.set('auth', JSON.stringify(safeUser), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60, // 7 days
+    });
+    
+    return response;
   } catch (err) {
     console.error('Auth login error', err);
     return NextResponse.json({ ok: false, error: String(err) }, { status: 500 });
