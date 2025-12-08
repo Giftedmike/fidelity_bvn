@@ -19,10 +19,36 @@ export default function ScreenshotsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [imageLoading, setImageLoading] = useState(false);
+  const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
-    fetchScreenshots();
+    checkAuthorization();
   }, []);
+
+  const checkAuthorization = async () => {
+    try {
+      const res = await fetch("/api/auth/me");
+      const data = await res.json();
+      
+      if (!data.ok || !data.user) {
+        router.push("/login");
+        return;
+      }
+
+      const allowedRoles = ['head_of_operations', 'auditor'];
+      if (!allowedRoles.includes(data.user.role)) {
+        alert("Access Denied: You don't have permission to view this page.");
+        router.push("/dashboard");
+        return;
+      }
+
+      setAuthorized(true);
+      fetchScreenshots();
+    } catch (err) {
+      console.error("Authorization check failed:", err);
+      router.push("/login");
+    }
+  };
 
   const fetchScreenshots = async () => {
     try {
@@ -41,6 +67,24 @@ export default function ScreenshotsPage() {
   const viewImage = async (id: string) => {
     setImageLoading(true);
     try {
+      // Get current user info to log the access
+      const userRes = await fetch("/api/auth/me");
+      const userData = await userRes.json();
+      
+      // Log the view access
+      if (userData.ok && userData.user) {
+        await fetch("/api/logs/access", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            staffId: userData.user.staffId,
+            role: userData.user.role,
+            action: "view_screenshot",
+            timestamp: new Date().toISOString(),
+          }),
+        });
+      }
+
       const res = await fetch(`/api/screenshots/${id}`);
       const data = await res.json();
       if (data.ok) {
@@ -61,10 +105,10 @@ export default function ScreenshotsPage() {
     link.click();
   };
 
-  if (loading) {
+  if (loading || !authorized) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl">Loading screenshots...</div>
+        <div className="text-xl">Loading...</div>
       </div>
     );
   }

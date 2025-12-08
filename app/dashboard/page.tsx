@@ -10,6 +10,7 @@ export default function Dashboard() {
     email: string;
     staffId: string;
     bankbranch: string;
+    role: string;
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [bvn, setBvn] = useState("");
@@ -35,6 +36,10 @@ export default function Dashboard() {
         const data = await res.json();
         if (data.ok && data.user) {
           setUser(data.user);
+          // Redirect auditors and head_of_operations directly to screenshots page
+          if (data.user.role === 'head_of_operations' || data.user.role === 'auditor') {
+            router.push("/screenshots");
+          }
         }
       } catch (err) {
         console.error("Failed to fetch user", err);
@@ -113,12 +118,22 @@ export default function Dashboard() {
             BVN Verification Dashboard
           </h1>
           <div className="flex gap-2">
-            <button
-              onClick={() => router.push("/screenshots")}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg"
-            >
-              View Screenshots
-            </button>
+            {(user?.role === 'head_of_operations' || user?.role === 'auditor') && (
+              <button
+                onClick={() => router.push("/screenshots")}
+                className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg"
+              >
+                View Screenshots
+              </button>
+            )}
+            {user?.role === 'head_of_operations' && (
+              <button
+                onClick={() => router.push("/audit-logs")}
+                className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-semibold rounded-lg"
+              >
+                Access Logs
+              </button>
+            )}
             <button
               onClick={handleLogout}
               className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg"
@@ -142,33 +157,36 @@ export default function Dashboard() {
           </p>
         </div>
 
-        {/* Transaction Type Selection */}
-        <div className="bg-white rounded-lg shadow-md p-8 mb-8">
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">Transaction Type</h2>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Select Transaction Type
-            </label>
-            <select
-              value={transactionType}
-              onChange={(e) => setTransactionType(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">-- Please Select --</option>
-              {transactionOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+        {/* Transaction Type Selection - Only for staff */}
+        {user?.role === 'staff' && (
+          <div className="bg-white rounded-lg shadow-md p-8 mb-8">
+            <h2 className="text-2xl font-semibold text-gray-900 mb-4">Transaction Type</h2>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Select Transaction Type
+              </label>
+              <select
+                value={transactionType}
+                onChange={(e) => setTransactionType(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">-- Please Select --</option>
+                {transactionOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* BVN Validation Form */}
-        <div className="bg-white rounded-lg shadow-md p-8">
-          <h2 className="text-2xl font-semibold text-gray-900 mb-6">
-            Validate BVN
-          </h2>
+        {/* BVN Validation Form - Only for staff */}
+        {user?.role === 'staff' && (
+          <div className="bg-white rounded-lg shadow-md p-8">
+            <h2 className="text-2xl font-semibold text-gray-900 mb-6">
+              Validate BVN
+            </h2>
           <form className="space-y-6" onSubmit={handleBVNSubmit}>
             {error && (
               <div className="text-sm text-red-600 bg-red-50 p-3 rounded">
@@ -217,6 +235,7 @@ export default function Dashboard() {
             </button>
           </form>
         </div>
+        )}
       </div>
     </div>
   );

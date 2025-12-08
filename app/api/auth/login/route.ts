@@ -35,7 +35,24 @@ export async function POST(req: Request) {
     }
 
     // Authentication successful — return minimal user info (do not return password)
-    const safeUser = { id: user.id, email: user.email, staffId: user.staffId, bankbranch: user.bankbranch };
+    const safeUser = { id: user.id, email: user.email, staffId: user.staffId, bankbranch: user.bankbranch, role: user.role };
+    
+    // Log the login
+    try {
+      await fetch(`${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/logs/access`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          staffId: user.staffId,
+          role: user.role,
+          action: 'login',
+          timestamp: new Date().toISOString(),
+        }),
+      });
+    } catch (logErr) {
+      console.error('Failed to log login:', logErr);
+      // Continue anyway - don't fail authentication if logging fails
+    }
     
     // Set auth cookie
     const response = NextResponse.json({ ok: true, user: safeUser });
