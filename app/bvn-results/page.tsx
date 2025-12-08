@@ -9,6 +9,7 @@ export default function BVNResultsPage() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [screenshotLoading, setScreenshotLoading] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -170,18 +171,35 @@ export default function BVNResultsPage() {
       
       document.body.removeChild(temp);
       
-      const link = document.createElement('a');
-      link.href = canvas.toDataURL('image/png');
-      link.download = `BVN-Validation-${bvnData.bvn}-${Date.now()}.png`;
-      link.click();
+      // Get the image data as base64
+      const imageData = canvas.toDataURL('image/png');
+      
+      // Save to MongoDB
+      const saveResponse = await fetch('/api/screenshots/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageData,
+          bvn: bvnData.bvn,
+          staffId: data.staffId,
+          transactionType: data.transactionType,
+          timestamp: data.timestamp,
+        }),
+      });
+      
+      const saveResult = await saveResponse.json();
+      
+      if (!saveResult.ok) {
+        throw new Error(saveResult.error || 'Failed to save screenshot');
+      }
       
       if (!isAuto) {
-        alert('Screenshot saved successfully!');
+        setShowSuccessModal(true);
       }
     } catch (err) {
       console.error('Screenshot error:', err);
       if (!isAuto) {
-        alert('Failed to capture screenshot. Please try using the Print button to save as PDF instead.');
+        alert('Failed to save screenshot to database. Please try again.');
       }
     } finally {
       if (!isAuto) {
@@ -347,6 +365,33 @@ export default function BVNResultsPage() {
           </button>
         </div>
       </div>
+
+      {/* Success Modal */}
+      {showSuccessModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setShowSuccessModal(false)}>
+          <div className="bg-white rounded-lg shadow-xl p-8 max-w-md mx-4" onClick={(e) => e.stopPropagation()}>
+            <div className="text-center">
+              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
+                <svg className="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                Screenshot Saved Successfully!
+              </h3>
+              <p className="text-sm text-gray-500 mb-6">
+                Your BVN validation screenshot has been saved to the database.
+              </p>
+              <button
+                onClick={() => setShowSuccessModal(false)}
+                className="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -12,6 +12,8 @@
     "bcryptjs": "^2.4.3",
     "dotenv": "^17.2.3",
     "html2canvas": "^1.4.1",
+    "mongodb": "^7.0.0",
+    "mongoose": "^9.0.1",
     "mysql2": "^3.15.3",
     "next": "^16.0.7",
     "react": "19.2.0",
