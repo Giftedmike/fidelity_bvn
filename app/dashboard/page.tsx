@@ -9,12 +9,23 @@ export default function Dashboard() {
     id: number;
     email: string;
     staffId: string;
+    bankbranch: string;
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [bvn, setBvn] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
+  const [transactionType, setTransactionType] = useState("");
   const [validating, setValidating] = useState(false);
   const [error, setError] = useState("");
+
+  const transactionOptions = [
+    { value: "account_opening", label: "Account Opening" },
+    { value: "fund_transfer", label: "Fund Transfer" },
+    { value: "loan_application", label: "Loan Application" },
+    { value: "card_issuance", label: "Card Issuance" },
+    { value: "kyc_update", label: "KYC Update" },
+    { value: "other", label: "Other" },
+  ];
 
   useEffect(() => {
     // Fetch user data from server (reads HttpOnly cookie)
@@ -45,9 +56,15 @@ export default function Dashboard() {
     setError("");
     setValidating(true);
 
-    // Ensure user is loaded
+    // Ensure user is loaded and transaction type is selected
     if (!user || !user.staffId) {
       setError("User information not loaded. Please refresh the page.");
+      setValidating(false);
+      return;
+    }
+
+    if (!transactionType) {
+      setError("Please select a transaction type.");
       setValidating(false);
       return;
     }
@@ -62,7 +79,7 @@ export default function Dashboard() {
       const data = await res.json();
       if (res.ok && data.ok) {
         // Validation successful — navigate to results page with data and staff info
-        const resultData = { ...data, staffId: user.staffId };
+        const resultData = { ...data, staffId: user.staffId, transactionType };
         console.log("Result data being sent:", resultData);
         router.push(
           `/bvn-results?data=${encodeURIComponent(JSON.stringify(resultData))}`
@@ -112,6 +129,31 @@ export default function Dashboard() {
           <p className="text-gray-600">
             <strong>Staff ID:</strong> {user?.staffId}
           </p>
+          <p className="text-gray-600">
+            <strong>Bank Branch:</strong> {user?.bankbranch}
+          </p>
+        </div>
+
+        {/* Transaction Type Selection */}
+        <div className="bg-white rounded-lg shadow-md p-8 mb-8">
+          <h2 className="text-2xl font-semibold text-gray-900 mb-4">Transaction Type</h2>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Select Transaction Type
+            </label>
+            <select
+              value={transactionType}
+              onChange={(e) => setTransactionType(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">-- Please Select --</option>
+              {transactionOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {/* BVN Validation Form */}

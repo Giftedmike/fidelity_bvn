@@ -218,6 +218,9 @@ export default function BVNResultsPage() {
           <p className="text-center text-sm font-semibold text-blue-900 mt-4">
             Validated by Staff ID: <span className="font-bold">{data.staffId || "N/A"}</span>
           </p>
+          <p className="text-center text-sm font-semibold text-blue-900 mt-3">
+            Transaction Type: <span className="font-bold">{data.transactionType ? data.transactionType.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()) : "N/A"}</span>
+          </p>
         </div>
 
         {/* BVN Information Card */}

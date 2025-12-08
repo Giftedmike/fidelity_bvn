@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     }
 
     // Authentication successful — return minimal user info (do not return password)
-    const safeUser = { id: user.id, email: user.email, staffId: user.staffId };
+    const safeUser = { id: user.id, email: user.email, staffId: user.staffId, bankbranch: user.bankbranch };
     
     // Set auth cookie
     const response = NextResponse.json({ ok: true, user: safeUser });

@@ -5,12 +5,14 @@ const seedUsers = [
     email: 'jakoko.bingo@techbank.com',
     password: 'password',
     staffId: 'SBT0622',
+    bankbranch: 'Lagos Island',
   },
   {
     id: 2,
     email: 'admin@techbank.com',
     password: 'password',
     staffId: 'SBT0266',
+    bankbranch: 'Kano 2',
   },
 ];
 
